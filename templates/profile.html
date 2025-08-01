@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Профиль пользователя</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.min.css" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+    (function() {
+        try {
+            const theme = localStorage.getItem('theme') || 'auto';
+            if (theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark-theme');
+            } else {
+                document.documentElement.classList.remove('dark-theme');
+            }
+        } catch (e) {}
+    })();
+</script>
+</head>
+<body class="profile-page">
+    <div id="notification-toast" class="notification-toast hidden">
+        <div class="notification-toast-icon-container">
+            <i class="ri-information-line"></i>
+        </div>
+        <div class="notification-toast-content">
+            <p id="notification-toast-message">Сообщение уведомления</p>
+        </div>
+        <button id="notification-toast-close" class="notification-toast-close-btn">
+            <i class="ri-close-line"></i>
+        </button>
+    </div>
+<header class="page-header">
+    <div class="logo-container">
+        <h1 class="logo-text"></h1>
+    </div>
+    <div class="header-actions">
+        <div class="profile-menu-container" id="profile-menu-container">
+            <div class="profile-button-trigger" id="profile-button">
+                <i class="ri-user-3-line"></i>
+            </div>
+            <div class="profile-dropdown-menu hidden" id="profile-dropdown">
+                <a href="tasks.html" class="dropdown-link">Задачи</a>
+                <a href="profile.html" class="dropdown-link active">Профиль</a>
+                <a href="settings.html" class="dropdown-link">Настройки</a>
+                <a href="#" id="logout-button" class="dropdown-link">Выйти</a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="profile-main-container">
+    <div class="profile-content-card">
+        <h1 class="profile-title">Профиль пользователя</h1>
+        
+        <div class="profile-flex-container md-row">
+            <div class="md-w-1-3">
+                <div class="profile-info-section">
+                    <div class="profile-avatar-container group">
+                        <i class="ri-user-3-line profile-avatar-icon"></i>
+                        <div class="profile-avatar-overlay">
+                            <div class="icon">
+                                <i class="ri-camera-line"></i>
+                            </div>
+                        </div>
+                    </div> 
+                    <h2 class="profile-user-name" id="profile-user-name"></h2>
+                    <p class="profile-user-role" id="profile-user-role"></p>
+                    
+                    <a href="settings.html" class="profile-edit-button">
+                        <div class="profile-edit-button-icon-wrapper">
+                            <i class="ri-edit-line"></i>
+                        </div>
+                        <span>Редактировать профиль</span>
+                    </a>
+                    <div class="profile-contact-info">
+                        <div class="profile-contact-item">
+                            <div class="profile-contact-icon">
+                                <i class="ri-mail-line"></i>
+                            </div>
+                            <div>
+                                <p class="profile-contact-label">Электронная почта</p>
+                                <p class="profile-contact-value" id="profile-user-email">загрузка...</p>
+                            </div>
+                        </div>
+                        <div class="profile-contact-item">
+                            <div class="profile-contact-icon">
+                                <i class="ri-phone-line"></i>
+                            </div>
+                            <div>
+                                <p class="profile-contact-label">Телефон</p>
+                                <p class="profile-contact-value" id="profile-user-phone">загрузка...</p>
+                            </div>
+                        </div>
+                        <div class="profile-contact-item">
+                            <div class="profile-contact-icon">
+                                <i class="ri-building-line"></i>
+                            </div>
+                            <div>
+                                <p class="profile-contact-label">Отдел</p>
+                                <p class="profile-contact-value" id="profile-user-department">загрузка...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="md-w-2-3">
+                <div class="profile-tabs-nav">
+                    <button class="profile-tab-button active" data-tab="statistics">Статистика</button>
+                </div>
+                
+                <div id="statistics" class="tab-content active">
+                    <div class="profile-stats-grid sm-cols-2">
+                        <div class="profile-stat-card">
+                            <div class="profile-stat-header">
+                                <h3 class="profile-stat-title">Всего задач</h3>
+                                <div class="profile-stat-icon-container bg-blue-100">
+                                    <div class="profile-stat-icon text-blue-600">
+                                        <i class="ri-task-line"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="profile-stat-value" id="total-tasks">0</p>
+                            <p class="profile-stat-description">За все время</p>
+                        </div>
+                        
+                        <div class="profile-stat-card">
+                            <div class="profile-stat-header">
+                                <h3 class="profile-stat-title">Выполнено</h3>
+                                <div class="profile-stat-icon-container bg-green-100">
+                                    <div class="profile-stat-icon text-green-600">
+                                        <i class="ri-check-line"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="profile-stat-value" id="completed-tasks">0</p>
+                            <p class="profile-stat-description" id="completed-tasks-percent">0% от общего числа</p>
+                        </div>
+                        
+                        <div class="profile-stat-card">
+                            <div class="profile-stat-header">
+                                <h3 class="profile-stat-title">В работе</h3>
+                                <div class="profile-stat-icon-container bg-yellow-100">
+                                    <div class="profile-stat-icon text-yellow-600">
+                                        <i class="ri-time-line"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="profile-stat-value" id="in-progress-tasks">0</p>
+                            <p class="profile-stat-description" id="in-progress-tasks-percent">0% от общего числа</p>
+                        </div>
+                        
+                        <div class="profile-stat-card">
+                            <div class="profile-stat-header">
+                                <h3 class="profile-stat-title">Просрочено</h3>
+                                <div class="profile-stat-icon-container bg-red-100">
+                                    <div class="profile-stat-icon text-red-600">
+                                        <i class="ri-error-warning-line"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="profile-stat-value" id="overdue-tasks">0</p>
+                            <p class="profile-stat-description" id="overdue-tasks-percent">0% от общего числа</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    let currentUserId = null;
+
+    function showNotification(message, type = 'info') {
+        const notificationToast = document.getElementById('notification-toast');
+        const notificationMessageEl = document.getElementById('notification-toast-message');
+        const notificationCloseBtn = document.getElementById('notification-toast-close');
+    
+        if (!notificationToast || !notificationMessageEl) {
+            alert(message);
+            return;
+        }
+    
+        notificationMessageEl.textContent = message;
+    
+        if (window.notificationToastTimeout) {
+            clearTimeout(window.notificationToastTimeout);
+        }
+    
+        notificationToast.classList.remove('hidden');
+        void notificationToast.offsetWidth;
+        notificationToast.classList.add('show');
+    
+        window.notificationToastTimeout = setTimeout(() => {
+            notificationToast.classList.remove('show');
+            setTimeout(() => notificationToast.classList.add('hidden'), 300);
+        }, 7000);
+    
+        if (notificationCloseBtn) {
+            notificationCloseBtn.onclick = () => {
+                notificationToast.classList.remove('show');
+                if (window.notificationToastTimeout) clearTimeout(window.notificationToastTimeout);
+                setTimeout(() => notificationToast.classList.add('hidden'), 300);
+            };
+        }
+    }
+
+    async function fetchUserRoleAndAdjustUI() {
+        try {
+            const response = await fetch('/my-role', { credentials: 'include' });
+            if (response.ok) {
+                const currentUser = await response.json();
+                currentUserId = currentUser.id;
+            } else {
+                console.error("Failed to fetch user role:", response.status);
+                if (response.status === 401) window.location.href = 'login.html';
+            }
+        } catch (error) {
+            console.error("Error fetching user role:", error);
+        }
+    }
+
+    async function fetchProfileDataAndRender() {
+        try {
+            const userResponse = await fetch('/profile', { credentials: 'include' });
+            if (!userResponse.ok) {
+                if (userResponse.status === 401) window.location.href = 'login.html';
+                throw new Error(`Failed to fetch user data: ${userResponse.statusText}`);
+            }
+            const userData = await userResponse.json();
+
+            document.getElementById('profile-user-name').textContent = userData.name;
+            document.getElementById('profile-user-email').textContent = userData.email || 'Не указано';
+            document.getElementById('profile-user-role').textContent = userData.role === 'admin' ? 'Администратор' : 'Сотрудник';
+            document.getElementById('profile-user-phone').textContent = userData.phone || 'Не указано';
+            document.getElementById('profile-user-department').textContent = userData.department || 'Не указано';
+
+            const tasksResponse = await fetch('/tasks', { credentials: 'include' });
+            if (!tasksResponse.ok) {
+                if (tasksResponse.status === 401) window.location.href = 'login.html';
+                throw new Error(`Failed to fetch tasks data: ${tasksResponse.statusText}`);
+            }
+            const tasks = await tasksResponse.json();
+
+            const totalTasks = tasks.length;
+            const completedTasks = tasks.filter(task => task.status === 'completed').length;
+            const inProgressTasks = tasks.filter(task => task.status === 'in_progress').length;
+            const overdueTasks = tasks.filter(task => {
+                if (task.status === 'completed' || !task.deadline) return false;
+                const deadlineDate = new Date(task.deadline);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                return deadlineDate < today;
+            }).length;
+
+            document.getElementById('total-tasks').textContent = totalTasks;
+            document.getElementById('completed-tasks').textContent = completedTasks;
+            document.getElementById('in-progress-tasks').textContent = inProgressTasks;
+            document.getElementById('overdue-tasks').textContent = overdueTasks;
+            
+            const calcPercent = (value, total) => total > 0 ? `${Math.round((value / total) * 100)}% от общего числа` : '0% от общего числа';
+
+            document.getElementById('completed-tasks-percent').textContent = calcPercent(completedTasks, totalTasks);
+            document.getElementById('in-progress-tasks-percent').textContent = calcPercent(inProgressTasks, totalTasks);
+            document.getElementById('overdue-tasks-percent').textContent = calcPercent(overdueTasks, totalTasks);
+
+        } catch (error) {
+            console.error("Error loading profile data:", error);
+            showNotification(`Ошибка загрузки данных профиля: ${error.message}`, 'danger');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', async function() {
+        await fetchUserRoleAndAdjustUI();
+        await fetchProfileDataAndRender();
+
+        const profileMenuContainer = document.getElementById('profile-menu-container');
+        if (profileMenuContainer) {
+            const profileButton = profileMenuContainer.querySelector('#profile-button');
+            const profileDropdown = profileMenuContainer.querySelector('#profile-dropdown');
+
+            if (profileButton && profileDropdown) {
+                profileButton.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    profileDropdown.classList.toggle('hidden');
+                });
+
+                document.addEventListener('click', function(e) {
+                    if (profileMenuContainer && !profileMenuContainer.contains(e.target)) {
+                         profileDropdown.classList.add('hidden');
+                    }
+                });
+            }
+        }
+
+        const logoutButton = document.getElementById('logout-button');
+        if (logoutButton) {
+            logoutButton.addEventListener('click', async (e) => {
+                e.preventDefault();
+                try {
+                    const response = await fetch('/logout', {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json' },
+                        credentials: 'include'
+                    });
+                    if (response.ok) {
+                        window.location.href = 'login.html';
+                    } else {
+                        console.error('Logout failed:', await response.text());
+                        showNotification('Не удалось выйти из системы.', 'danger');
+                    }
+                } catch (error) {
+                    console.error('Error during logout:', error);
+                    showNotification('Ошибка при выходе из системы.', 'danger');
+                }
+            });
+        }
+    });
+</script>
+</body>
+</html>

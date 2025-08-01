@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Система управления задачами</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.min.css" rel="stylesheet">
+    
+    <script>//проверка того какая тема установлена у пользователя в localstorage
+        (function() {
+            try {
+                const theme = localStorage.getItem('theme') || 'auto';
+                if (theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark-theme');
+                } else {
+                    document.documentElement.classList.remove('dark-theme');
+                }
+            } catch (e) {}
+        })();
+    </script>
+</head>
+<body class="tasks-page">
+    <div id="notification-toast" class="notification-toast hidden">
+        <div class="notification-toast-icon-container">
+            <i class="ri-information-line"></i>
+        </div>
+        <div class="notification-toast-content">
+            <p id="notification-toast-message">Сообщение уведомления</p>
+        </div>
+        <button id="notification-toast-close" class="notification-toast-close-btn">
+            <i class="ri-close-line"></i>
+        </button>
+    </div>
+    <header class="page-header">
+        <div class="logo-container">
+            <h1 class="logo-text"></h1>
+        </div>
+        <div class="search-container-wrapper">
+            <div class="search-input-container">
+                <div class="search-icon-wrapper">
+                    <div class="search-icon">
+                        <i class="ri-search-line"></i>
+                    </div>
+                </div>
+                <input type="text" class="search-input" placeholder="Поиск задач...">
+            </div>
+        </div>
+        <div class="header-actions">
+            <button id="create-task-btn" class="button button-primary">
+                <div class="button-icon-wrapper">
+                    <i class="ri-add-line"></i>
+                </div>
+                <span>Новая задача</span>
+            </button>
+            <div class="profile-menu-container" id="profile-menu-container">
+                <div class="profile-button-trigger" id="profile-button">
+                    <i class="ri-user-3-line"></i>
+                </div>
+                <div class="profile-dropdown-menu hidden" id="profile-dropdown">
+                    <a href="tasks.html" class="dropdown-link active">Задачи</a>
+                    <a href="profile.html" class="dropdown-link">Профиль</a>
+                    <a href="settings.html" class="dropdown-link">Настройки</a>
+                    <a href="#" id="logout-button" class="dropdown-link">Выйти</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="tasks-main-container">
+        <div class="task-columns-scroll-container">
+            <div class="task-column" data-status="new">
+                <div class="task-column-header">
+                    <div class="task-column-title-wrapper">
+                        <h2 class="task-column-title-text">Новые</h2>
+                        <span class="task-column-count task-column-count-blue" id="new-count">0</span>
+                    </div>
+                </div>
+                <div class="task-list"></div>
+            </div>
+
+            <div class="task-column" data-status="in_progress">
+                <div class="task-column-header">
+                    <div class="task-column-title-wrapper">
+                        <h2 class="task-column-title-text">В работе</h2>
+                        <span class="task-column-count task-column-count-yellow" id="in_progress-count">0</span>
+                    </div>
+                </div>
+                <div class="task-list"></div>
+            </div>
+
+            <div class="task-column" data-status="review">
+                <div class="task-column-header">
+                    <div class="task-column-title-wrapper">
+                        <h2 class="task-column-title-text">На проверке</h2>
+                        <span class="task-column-count task-column-count-purple" id="review-count">0</span>
+                    </div>
+                </div>
+                <div class="task-list"></div>
+            </div>
+
+            <div class="task-column" data-status="completed">
+                <div class="task-column-header">
+                    <div class="task-column-title-wrapper">
+                        <h2 class="task-column-title-text">Завершенные</h2>
+                        <span class="task-column-count task-column-count-green" id="completed-count">0</span>
+                    </div>
+                </div>
+                <div class="task-list"></div>
+            </div>
+        </div>
+    </main>
+
+    <div id="task-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header-section">
+                <div class="modal-title-bar">
+                    <h3 class="modal-title-text" id="modal-title">Создать новую задачу</h3>
+                    <button id="close-modal" class="modal-close-button">
+                        <i class="ri-close-line"></i>
+                    </button>
+                </div>
+            </div>
+            <form id="task-form" class="modal-form-section">
+                <input type="hidden" id="task-id" value="">
+                <div class="form-field">
+                    <label for="task-title-input" class="form-label">Заголовок задачи</label>
+                    <input type="text" id="task-title-input" class="form-input" placeholder="Введите заголовок задачи" required>
+                </div>
+                <div class="form-field">
+                    <label for="task-description-input" class="form-label">Описание задачи</label>
+                    <textarea id="task-description-input" rows="4" class="form-textarea" placeholder="Введите описание задачи"></textarea>
+                </div>
+                <div class="form-grid form-grid-cols-2">
+                    <div>
+                        <label for="task-assignee" class="form-label">Исполнитель</label>
+                        <div class="custom-select-container">
+                            <button type="button" id="assignee-button" class="form-select-button">
+                                <div class="form-select-icon-left"> <i class="ri-user-3-line"></i> </div>
+                                <span id="assignee-value">Выберите исполнителя</span>
+                                <div class="form-select-icon-right"> <i class="ri-arrow-down-s-line"></i> </div>
+                            </button>
+                            <div id="assignee-dropdown" class="custom-select-dropdown hidden"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="task-deadline-input" class="form-label">Срок выполнения</label>
+                        <div class="form-input-with-icon">
+                            <div class="form-input-icon">
+                                <i class="ri-calendar-line"></i>
+                            </div>
+                            <input type="date" id="task-deadline-input" class="form-input">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-grid form-grid-cols-2 form-field-group-spaced">
+                    <div>
+                        <label class="form-label">Категория</label>
+                        <div class="category-selector-group flex space-x-2">
+                            <div class="category-option color-tag-blue selected" data-color="blue"></div>
+                            <div class="category-option color-tag-green" data-color="green"></div>
+                            <div class="category-option color-tag-purple" data-color="purple"></div>
+                            <div class="category-option color-tag-orange" data-color="orange"></div>
+                            <div class="category-option color-tag-red" data-color="red"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label">Приоритет</label>
+                        <div class="priority-selector-group">
+                            <div class="priority-selector-option priority-low selected" data-priority="low" title="Низкий">
+                                <i class="ri-arrow-down-line"></i>
+                            </div>
+                            <div class="priority-selector-option priority-medium" data-priority="medium" title="Средний">
+                                <i class="ri-subtract-line"></i>
+                            </div>
+                            <div class="priority-selector-option priority-high" data-priority="high" title="Высокий">
+                                <i class="ri-arrow-up-line"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer-section">
+                    <div class="notify-switch-container">
+                        <label class="custom-form-switch">
+                            <input type="checkbox" id="task-notify">
+                            <span class="switch-slider"></span>
+                        </label>
+                        <span class="notify-label">Отправить уведомление</span>
+                    </div>
+                    <div class="form-actions-group">
+                        <button type="button" id="cancel-task" class="button button-secondary">Отмена</button>
+                        <button type="submit" id="save-task" class="button button-primary">Сохранить</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="delete-modal" class="modal-overlay hidden">
+        <div class="modal-content modal-content-sm">
+            <div class="modal-icon-container">
+                <div class="modal-icon modal-icon-danger">
+                    <i class="ri-delete-bin-line"></i>
+                </div>
+            </div>
+            <h3 class="modal-title-text text-center">Удалить задачу?</h3>
+            <p class="modal-description-text text-center">Вы уверены, что хотите удалить эту задачу? Это действие нельзя отменить.</p>
+            <div class="form-actions-group modal-actions-center">
+                <button id="cancel-delete" class="button button-secondary">Отмена</button>
+                <button id="confirm-delete" class="button button-danger">Удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="fab-container">
+        <div class="fab-trigger-group">
+            <button class="fab-button">
+                <i class="ri-filter-3-line"></i>
+            </button>
+            <div class="fab-menu hidden">
+                <div class="fab-menu-header">
+                    <h4 class="fab-menu-title">Фильтры</h4>
+                </div>
+                <div class="fab-menu-content">
+                    <div class="form-field-sm">
+                        <label class="form-label-sm">Категория</label>
+                        <div class="category-selector-group">
+                            <div class="category-option-sm color-tag-blue filter-category" data-color="blue"></div>
+                            <div class="category-option-sm color-tag-green filter-category" data-color="green"></div>
+                            <div class="category-option-sm color-tag-purple filter-category" data-color="purple"></div>
+                            <div class="category-option-sm color-tag-orange filter-category" data-color="orange"></div>
+                            <div class="category-option-sm color-tag-red filter-category" data-color="red"></div>
+                        </div>
+                    </div>
+                    <div class="form-field-sm">
+                        <label class="form-label-sm">Приоритет</label>
+                        <div class="checkbox-group">
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="filter-high" class="custom-form-checkbox filter-priority" data-priority="high">
+                                <label for="filter-high" class="form-label-sm-inline">Высокий</label>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="filter-medium" class="custom-form-checkbox filter-priority" data-priority="medium">
+                                <label for="filter-medium" class="form-label-sm-inline">Средний</label>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="filter-low" class="custom-form-checkbox filter-priority" data-priority="low">
+                                <label for="filter-low" class="form-label-sm-inline">Низкий</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-field-sm">
+                        <label class="form-label-sm">Сортировка</label>
+                        <div class="custom-select-container">
+                            <button type="button" id="sort-button" class="form-select-button form-select-button-sm">
+                                <span id="sort-value">По умолчанию</span>
+                                <div class="form-select-icon-right"> <i class="ri-arrow-down-s-line"></i> </div>
+                            </button>
+                            <div id="sort-dropdown" class="custom-select-dropdown hidden">
+                                <div class="custom-select-option" data-value="default">По умолчанию</div>
+                                <div class="custom-select-option" data-value="deadline-asc">Срок (возрастание)</div>
+                                <div class="custom-select-option" data-value="deadline-desc">Срок (убывание)</div>
+                                <div class="custom-select-option" data-value="priority-asc">Приоритет (возрастание)</div>
+                                <div class="custom-select-option" data-value="priority-desc">Приоритет (убывание)</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="fab-menu-footer">
+                        <button id="apply-filters" class="button button-primary button-full-width">Применить</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allUsers = [];
+        let currentUserId = null; 
+        let currentUserRole = null;
+
+        // Уведомления
+        function showNotification(message, type = 'info') {
+            const notificationToast = document.getElementById('notification-toast');
+            const notificationMessageEl = document.getElementById('notification-toast-message');
+            const notificationCloseBtn = document.getElementById('notification-toast-close');
+
+            if (!notificationToast || !notificationMessageEl) {
+                alert(message);
+                return;
+            }
+
+            notificationMessageEl.textContent = message;
+
+            // Очистка таймера, если есть
+            if (window.notificationToastTimeout) {
+                clearTimeout(window.notificationToastTimeout);
+            }
+
+            notificationToast.classList.remove('hidden');
+            void notificationToast.offsetWidth;
+            notificationToast.classList.add('show');
+
+            // Новый таймер
+            window.notificationToastTimeout = setTimeout(() => {
+                notificationToast.classList.remove('show');
+                setTimeout(() => notificationToast.classList.add('hidden'), 300);
+            }, 7000);
+
+            // Обработчик для кнопки закрытия
+            if (notificationCloseBtn) {
+                notificationCloseBtn.onclick = () => {
+                    notificationToast.classList.remove('show');
+                    if (window.notificationToastTimeout) clearTimeout(window.notificationToastTimeout);
+                    setTimeout(() => notificationToast.classList.add('hidden'), 300);
+                };
+            }
+        }
+
+        async function fetchUserRoleAndAdjustUI() {
+            // Загрузка роли пользователя и настройка UI
+            try {
+                const response = await fetch('/my-role', { credentials: 'include' });
+                if (response.ok) {
+                    const currentUser = await response.json();
+                    currentUserId = currentUser.id; 
+                    currentUserRole = currentUser.role;
+                    const createTaskBtn = document.getElementById('create-task-btn');
+                    
+                    if (currentUser.role === 'employee') {
+                        if (createTaskBtn) createTaskBtn.style.display = 'none';
+                        document.body.classList.add('employee-view');
+                    } else {
+                        document.body.classList.remove('employee-view'); 
+                    }
+                } else {
+                    console.error("Failed to fetch user role:", response.status);
+                    if (response.status === 401) window.location.href = 'login.html';
+                }
+            } catch (error) {
+                console.error("Error fetching user role:", error);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await fetchUserRoleAndAdjustUI();
+            if (currentUserId) { 
+                setupWebSocket(currentUserId);
+            }
+            await fetchUsersAndPopulateDropdown();
+            await loadAndRenderTasks(); // Первоначальная загрузка всех задач
+            if (window.applyAllFiltersAndSort) window.applyAllFiltersAndSort();
+        });
+
+        // Загрузка пользователей для выпадающего списка
+        async function fetchUsersAndPopulateDropdown() {
+            try {
+                const response = await fetch('/users', {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                    },
+                    credentials: 'include'
+                });
+                if (!response.ok) {
+                    console.error('Failed to fetch users:', response.status, await response.text());
+                    if (response.status === 401) {
+                        alert("Ошибка аутентификации при загрузке пользователей. Пожалуйста, войдите снова.");
+                        window.location.href = 'login.html';
+                    }
+                    return;
+                }
+                allUsers = await response.json();
+                populateAssigneeDropdownInModal(allUsers);
+            } catch (error) {
+                console.error('Error fetching users:', error);
+            }
+        }
+
+        // Получить имя пользователя по ID
+        function getUserNameById(employeeId) {
+            const user = allUsers.find(u => u.id === parseInt(employeeId));
+            return user ? user.name : 'Не назначен';
+        }
+
+        // Заполнение выпадающего списка исполнителей
+        function populateAssigneeDropdownInModal(users) {
+            const assigneeDropdownEl = document.getElementById('assignee-dropdown');
+            const assigneeValueEl = document.getElementById('assignee-value');
+            if (!assigneeDropdownEl || !assigneeValueEl) return;
+
+            assigneeDropdownEl.innerHTML = '';
+
+            const defaultOption = document.createElement('div');
+            defaultOption.classList.add('custom-select-option');
+            defaultOption.setAttribute('data-value', '');
+            defaultOption.setAttribute('data-name', 'Выберите исполнителя');
+            defaultOption.textContent = 'Выберите исполнителя';
+            defaultOption.addEventListener('click', function() {
+                assigneeValueEl.textContent = this.getAttribute('data-name');
+                assigneeValueEl.setAttribute('data-selected-id', this.getAttribute('data-value'));
+                assigneeDropdownEl.classList.add('hidden');
+            });
+            assigneeDropdownEl.appendChild(defaultOption);
+
+            users.forEach(user => {
+                const optionDiv = document.createElement('div');
+                optionDiv.classList.add('custom-select-option');
+                optionDiv.setAttribute('data-value', user.id.toString());
+                optionDiv.setAttribute('data-name', user.name);
+                optionDiv.textContent = `${user.name} (${user.department || 'Без отдела'})`;
+
+                optionDiv.addEventListener('click', function() {
+                    assigneeValueEl.textContent = this.getAttribute('data-name');
+                    assigneeValueEl.setAttribute('data-selected-id', this.getAttribute('data-value'));
+                    assigneeDropdownEl.classList.add('hidden');
+                });
+                assigneeDropdownEl.appendChild(optionDiv);
+            });
+        }
+
+        async function loadAndRenderTasks() {
+            // Загрузка и отрисовка задач
+            document.querySelectorAll('.task-list').forEach(list => list.innerHTML = ''); // Очистка перед полной перерисовкой
+            try {
+                const response = await fetch('/tasks', {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' },
+                    credentials: 'include'
+                });
+                if (!response.ok) {
+                    console.error('Failed to fetch tasks:', response.status, await response.text());
+                    if (response.status === 401) {
+                         alert("Ошибка аутентификации при загрузке задач. Пожалуйста, войдите снова.");
+                         window.location.href = 'login.html';
+                    }
+                    return;
+                }
+                const tasks = await response.json();
+                tasks.forEach(task => {
+                    // Добавление карточек задач
+                    const columnTaskList = document.querySelector(`.task-column[data-status="${task.status}"] .task-list`);
+                    if (columnTaskList) {
+                        const taskCardHTML = createTaskCardHTML(task);
+                        columnTaskList.insertAdjacentHTML('beforeend', taskCardHTML);
+                        const newCard = columnTaskList.querySelector(`.task-card[data-id="${task.id}"]`);
+                        if (newCard) {
+                            if (window.addDragEventsToCard) window.addDragEventsToCard(newCard);
+                            if (window.addTaskActionEvents) window.addTaskActionEvents(newCard);
+                        }
+                    }
+                });
+                if (window.updateTaskCounts) window.updateTaskCounts();
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+            }
+        }
+
+        // Форматирование даты
+        function formatDateForDisplay(dateString) {
+            if (!dateString) return 'Без срока';
+            const date = new Date(dateString);
+            if (isNaN(date.getTime())) {
+                return 'Без срока';
+            }
+            const day = date.getDate();
+            const monthNames = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+            return `до ${day} ${monthNames[date.getMonth()]}`;
+        }
+
+        // Детали приоритета
+        function getPriorityDetails(priorityKey) {
+            const priorities = {
+                low: { text: 'Низкий', class: 'low' },
+                medium: { text: 'Средний', class: 'medium' },
+                high: { text: 'Высокий', class: 'high' }
+            };
+            return priorities[priorityKey] || priorities.low;
+        }
+
+        // Создание HTML для карточки задачи
+        function createTaskCardHTML(task) {
+            const assigneeName = getUserNameById(task.employee_id);
+            const priorityInfo = getPriorityDetails(task.priority);
+
+            let deadlineText = formatDateForDisplay(task.deadline);
+            let deadlineIconClass = 'ri-time-line';
+            let cardClasses = 'task-card';
+            let titleClasses = 'task-card-title';
+            let originalDeadlineAttr = task.deadline ? `data-original-deadline="${task.deadline}"` : '';
+
+            if (task.status === 'completed') {
+                cardClasses += ' task-card-completed';
+                titleClasses += ' task-title-completed';
+                deadlineIconClass = 'ri-check-line icon-completed';
+                const today = new Date();
+                deadlineText = `Завершено ${today.getDate()} ${today.toLocaleString('ru-RU', { month: 'long' })}`;            }
+            
+            const actionsDropdownHTML = `
+                <div class="task-card-actions-trigger">
+                    <i class="ri-more-2-fill task-card-actions-icon"></i>
+                    <div class="task-card-actions-dropdown hidden">
+                        <a href="#" class="dropdown-link edit-task" data-id="${task.id}">Редактировать</a>
+                        <a href="#" class="dropdown-link delete-task task-delete-link" data-id="${task.id}">Удалить</a>
+                    </div>
+                </div>`;
+
+            return `
+                <div class="${cardClasses}" draggable="true" data-id="${task.id}" data-status="${task.status}" ${originalDeadlineAttr}>
+                    <div class="task-card-color-tag color-tag-${task.category_color}"></div>
+                    <div class="task-card-content">
+                        <div class="task-card-header">
+                            <h3 class="${titleClasses}">${task.title}</h3>
+                            ${actionsDropdownHTML}
+                        </div>
+                        <p class="task-card-description">${task.description || ''}</p>
+                        <div class="task-card-meta">
+                            <div class="task-card-assignee">
+                                <div class="avatar-icon avatar-icon-default">
+                                    <i class="ri-user-3-line"></i>
+                                </div>
+                                <span class="task-card-assignee-name">${assigneeName}</span>
+                            </div>
+                            <div class="task-card-deadline">
+                                <i class="${deadlineIconClass} task-card-deadline-icon"></i>
+                                <span class="task-card-deadline-text">${deadlineText}</span>
+                            </div>
+                        </div>
+                        <div class="task-card-priority-tags">
+                            <span class="priority-tag priority-tag-${priorityInfo.class}">${priorityInfo.text}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        // Глобальные функции
+        window.refreshAllTasks = loadAndRenderTasks; 
+        window.getAllUsers = () => allUsers;
+        window.getUserNameById = getUserNameById;
+        window.getTaskById = (taskId) => { return null; }; 
+
+        function setupWebSocket(userId) {
+            // Протокол ws:// или wss:// будет выбран автоматически
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${wsProtocol}//${window.location.host}/ws/${userId}`;
+            const socket = new WebSocket(wsUrl);
+
+            socket.onopen = function(event) {
+            };
+
+            socket.onmessage = function(event) {
+                // Обработка WebSocket сообщений
+                try {
+                    const notificationData = JSON.parse(event.data);
+                    showNotification(notificationData.message || "Получено новое уведомление.");
+                
+                    // Обновление доски
+                    if ((notificationData.type === "new_task_assigned" || notificationData.type === "task_updated") && notificationData.task) {
+                        const task = JSON.parse(notificationData.task);
+                        addOrUpdateTaskOnBoard(task);
+                    } else if (notificationData.type === "task_deleted" && notificationData.task_id) {
+                        removeTaskFromBoard(notificationData.task_id);
+                    }
+                } catch (e) {
+                    showNotification(String(event.data));
+                }
+            };
+
+            socket.onclose = function(event) {
+                if (event.wasClean) {
+                    console.log(`WebSocket соединение закрыто чисто, код=${event.code} причина=${event.reason}`);
+                } else {
+                    console.error('WebSocket соединение прервано');
+                }
+            };
+
+            socket.onerror = function(error) {
+                console.error(`Ошибка WebSocket: ${error.message ? error.message : 'Неизвестная ошибка'}`);
+            };
+        }
+        
+        function updateTaskCardContent(cardElement, taskData) { // Обновление содержимого карточки
+            const colorTag = cardElement.querySelector('.task-card-color-tag');
+            if (colorTag) {
+                colorTag.className = `task-card-color-tag color-tag-${taskData.category_color}`;
+            }
+
+            const titleEl = cardElement.querySelector('.task-card-title');
+            if (titleEl) {
+                titleEl.textContent = taskData.title;
+                titleEl.className = taskData.status === 'completed' ? 'task-card-title task-title-completed' : 'task-card-title';
+            }
+
+            const descriptionEl = cardElement.querySelector('.task-card-description');
+            if (descriptionEl) {
+                descriptionEl.textContent = taskData.description || '';
+            }
+
+            const assigneeNameEl = cardElement.querySelector('.task-card-assignee-name');
+            if (assigneeNameEl && window.getUserNameById) {
+                assigneeNameEl.textContent = window.getUserNameById(taskData.employee_id);
+            }
+
+            const deadlineTextEl = cardElement.querySelector('.task-card-deadline-text');
+            const deadlineIconEl = cardElement.querySelector('.task-card-deadline-icon');
+            if (deadlineTextEl && deadlineIconEl) {
+                if (taskData.status === 'completed') {
+                    const today = new Date();
+                    deadlineTextEl.textContent = `Завершено ${today.getDate()} ${today.toLocaleString('ru-RU', { month: 'long' })}`;
+                    deadlineIconEl.className = 'ri-check-line icon-completed task-card-deadline-icon';
+                } else {
+                    deadlineTextEl.textContent = formatDateForDisplay(taskData.deadline); // Срок выполнения
+                    deadlineIconEl.className = 'ri-time-line task-card-deadline-icon';
+                }
+                // Обновляем data-original-deadline только если задача не завершена
+                if (taskData.status !== 'completed' && taskData.deadline) {
+                    cardElement.setAttribute('data-original-deadline', taskData.deadline);
+                } else if (taskData.status !== 'completed') { // Если дедлайна нет и не завершена
+                    cardElement.removeAttribute('data-original-deadline');
+                }
+            }
+
+            const priorityTagEl = cardElement.querySelector('.priority-tag');
+            if (priorityTagEl && window.getPriorityDetails) {
+                const priorityInfo = getPriorityDetails(taskData.priority);
+                priorityTagEl.className = `priority-tag priority-tag-${priorityInfo.class}`;
+                priorityTagEl.textContent = priorityInfo.text;
+            }
+
+            // Обновление класса для завершенных задач
+            if (taskData.status === 'completed') {
+                cardElement.classList.add('task-card-completed');
+            } else {
+                cardElement.classList.remove('task-card-completed');
+            }
+            // Обновление data-status
+            cardElement.setAttribute('data-status', taskData.status);
+        }
+
+        // Добавление/обновление задачи на доске
+        function addOrUpdateTaskOnBoard(task) {
+            const existingCard = document.querySelector(`.task-card[data-id="${task.id}"]`);
+            const targetColumnTaskList = document.querySelector(`.task-column[data-status="${task.status}"] .task-list`);
+
+            if (existingCard) { // Задача уже есть на доске, обновляем ее
+                const oldStatus = existingCard.getAttribute('data-status');
+                
+                updateTaskCardContent(existingCard, task); // Обновляем содержимое карточки
+
+                if (oldStatus !== task.status) { // Перемещение карточки, если статус изменился
+                    if (targetColumnTaskList) {
+                        targetColumnTaskList.appendChild(existingCard); 
+                        if (window.updateCardAppearance) window.updateCardAppearance(existingCard, task.status, oldStatus);
+                    } else {
+                         console.warn(`Целевая колонка для статуса "${task.status}" не найдена для перемещения задачи ${task.id}`);
+                    }
+                }
+            } else { // Новая задача, добавляем ее
+                if (targetColumnTaskList) { // Добавление новой карточки
+                    const taskCardHTML = createTaskCardHTML(task);
+                    targetColumnTaskList.insertAdjacentHTML('beforeend', taskCardHTML);
+                    const newCard = targetColumnTaskList.querySelector(`.task-card[data-id="${task.id}"]`);
+                    if (newCard) {
+                        if (window.addDragEventsToCard) window.addDragEventsToCard(newCard);
+                        if (window.addTaskActionEvents) window.addTaskActionEvents(newCard);
+                    }
+                } else {
+                    console.warn(`Колонка для статуса "${task.status}" не найдена для новой задачи ${task.id}`);
+                }
+            }
+            if (window.updateTaskCounts) window.updateTaskCounts(); // Обновление счетчиков
+        }
+
+        // Удаление задачи с доски
+        function removeTaskFromBoard(taskId) {
+            const cardToRemove = document.querySelector(`.task-card[data-id="${taskId}"]`);
+            if (cardToRemove) {
+                cardToRemove.remove();
+                if (window.updateTaskCounts) window.updateTaskCounts();
+            }
+        }
+    </script>
+    <script>
+        // фишка для перетаскивания Drag and Drop
+        document.addEventListener('DOMContentLoaded', function() {
+            let draggedItem = null;
+
+            function updateTaskCounts() {
+                const statuses = ['new', 'in_progress', 'review', 'completed'];
+                statuses.forEach(status => {
+                    const count = document.querySelectorAll(`.task-column[data-status="${status}"] .task-card`).length;
+                    const countElement = document.getElementById(`${status}-count`);
+                    if (countElement) {
+                        countElement.textContent = count;
+                    }
+                });
+            }
+
+            function addDragEventsToCard(card) {
+                card.addEventListener('dragstart', dragStart);
+                card.addEventListener('dragend', dragEnd);
+            }
+
+            document.querySelectorAll('.task-list').forEach(list => {
+                list.addEventListener('dragover', dragOver);
+                list.addEventListener('dragenter', dragEnter);
+                list.addEventListener('dragleave', dragLeave);
+                list.addEventListener('drop', drop);
+            });
+
+            function dragStart() {
+                draggedItem = this;
+                setTimeout(() => {
+                    this.classList.add('dragging');
+                }, 0);
+            }
+
+            function dragEnd() {
+                if (draggedItem) {
+                    draggedItem.classList.remove('dragging');
+                }
+                draggedItem = null;
+                document.querySelectorAll('.task-list').forEach(list => list.classList.remove('drag-over'));
+            }
+
+            function dragOver(e) {
+                e.preventDefault();
+            }
+
+            function dragEnter(e) {
+                e.preventDefault();
+                this.classList.add('drag-over');
+            }
+
+            function dragLeave() {
+                this.classList.remove('drag-over');
+            }
+
+            async function drop() {
+                this.classList.remove('drag-over');
+                if (draggedItem) {
+                    const oldStatus = draggedItem.getAttribute('data-status');
+                    const newStatus = this.closest('.task-column').getAttribute('data-status');
+                    const taskId = draggedItem.getAttribute('data-id');
+
+                    // Проверка прав для завершения задач
+                    if (currentUserRole === 'employee' && newStatus === 'completed' && oldStatus !== 'completed') {
+                        showNotification('У вас нет прав для завершения задач.', 'danger');
+                        const originalColumn = document.querySelector(`.task-column[data-status="${oldStatus}"] .task-list`);
+                        if (originalColumn) {
+                            originalColumn.appendChild(draggedItem);
+                            draggedItem.setAttribute('data-status', oldStatus); 
+                            if (window.updateTaskCounts) window.updateTaskCounts();
+                        }
+                        return; 
+                    }
+
+                    this.appendChild(draggedItem);
+                    draggedItem.setAttribute('data-status', newStatus);
+                    if (window.updateCardAppearance) window.updateCardAppearance(draggedItem, newStatus, oldStatus);
+                    if (window.updateTaskCounts) window.updateTaskCounts(); // Обновление счетчиков
+
+                    try {
+                        const response = await fetch(`/tasks/${taskId}`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                            },
+                            credentials: 'include',
+                            body: JSON.stringify({ status: newStatus })
+                        });
+
+                        if (!response.ok) {
+                            let errorDetailMessage = response.statusText;
+                            try {
+                                const errorData = await response.json();
+                                if (errorData.detail && Array.isArray(errorData.detail) && errorData.detail.length > 0) {
+                                    errorDetailMessage = errorData.detail.map(err => `Поле '${err.loc.join('.')}' - ${err.msg}`).join('; ');
+                                } else if (errorData.detail) {
+                                    errorDetailMessage = errorData.detail;
+                                }
+                            } catch (e) {
+                                console.warn("Не удалось разобрать ответ об ошибке как JSON:", e);
+                            }
+                            console.error('Не удалось обновить статус задачи:', response.status, errorDetailMessage);
+                            alert(`Ошибка обновления статуса задачи (HTTP ${response.status}): ${errorDetailMessage}`);
+                            const originalColumn = document.querySelector(`.task-column[data-status="${oldStatus}"] .task-list`);
+                            if (originalColumn) originalColumn.appendChild(draggedItem);
+                            draggedItem.setAttribute('data-status', oldStatus);
+                            if (window.updateCardAppearance) window.updateCardAppearance(draggedItem, oldStatus, newStatus);
+                            if (window.updateTaskCounts) window.updateTaskCounts();
+                        }
+                        // WebSocket уведомление
+                    } catch (error) {
+                        console.error('Error updating task status:', error);
+                        alert('Произошла ошибка при обновлении статуса задачи на сервере.');
+                        const originalColumn = document.querySelector(`.task-column[data-status="${oldStatus}"] .task-list`);
+                        if (originalColumn) originalColumn.appendChild(draggedItem);
+                        draggedItem.setAttribute('data-status', oldStatus);
+                        if (window.updateCardAppearance) window.updateCardAppearance(draggedItem, oldStatus, newStatus);
+                        if (window.updateTaskCounts) window.updateTaskCounts();
+                    }
+                }
+            }
+            
+            // Обновление внешнего вида карточки
+            if (typeof window.updateCardAppearance !== 'function') {
+                window.updateCardAppearance = function(card, newStatus, oldStatus) {
+                    if (oldStatus !== newStatus) {
+                        if (newStatus === 'completed') {
+                            card.classList.add('task-card-completed');
+                            const title = card.querySelector('.task-card-title');
+                            if (title) title.classList.add('task-title-completed');
+
+                            const deadlineDiv = card.querySelector('.task-card-deadline');
+                            if (deadlineDiv) {
+                                const icon = deadlineDiv.querySelector('i');
+                                const text = deadlineDiv.querySelector('.task-card-deadline-text');
+                                if (icon) {
+                                    icon.classList.remove('ri-time-line');
+                                    icon.classList.add('ri-check-line', 'icon-completed');
+                                }
+                                if (text) {
+                                    const today = new Date();
+                                    text.textContent = `Завершено ${today.getDate()} ${today.toLocaleString('ru-RU', { month: 'long' })}`;
+                                }
+                            }
+                        } else if (oldStatus === 'completed') {
+                            card.classList.remove('task-card-completed');
+                            const title = card.querySelector('.task-card-title');
+                            if (title) title.classList.remove('task-title-completed');
+
+                            const deadlineDiv = card.querySelector('.task-card-deadline');
+                            if (deadlineDiv) {
+                                const icon = deadlineDiv.querySelector('i');
+                                const text = deadlineDiv.querySelector('.task-card-deadline-text');
+                                if (icon) {
+                                    icon.classList.remove('ri-check-line', 'icon-completed');
+                                    icon.classList.add('ri-time-line');
+                                }
+                                const originalDeadline = card.getAttribute('data-original-deadline');
+                                if (originalDeadline) {
+                                    text.textContent = formatDateForDisplay(originalDeadline);
+                                } else {
+                                    text.textContent = 'Без срока';
+                                }
+                            }
+                        }
+                    }
+                };
+            }
+
+
+            window.addDragEventsToCard = addDragEventsToCard;
+            window.updateTaskCounts = updateTaskCounts;
+        });
+    </script>
+    <script>
+        // Модальное окно задачи
+        document.addEventListener('DOMContentLoaded', function() {
+            const createTaskBtn = document.getElementById('create-task-btn');
+            const taskModal = document.getElementById('task-modal');
+            const closeModalBtn = document.getElementById('close-modal');
+            const cancelTaskBtn = document.getElementById('cancel-task');
+            const taskForm = document.getElementById('task-form');
+            const modalTitleEl = document.getElementById('modal-title');
+            const taskIdInput = document.getElementById('task-id');
+
+            const taskTitleInput = document.getElementById('task-title-input');
+            const taskDescriptionInput = document.getElementById('task-description-input');
+            const assigneeValueEl = document.getElementById('assignee-value');
+            const taskDeadlineInput = document.getElementById('task-deadline-input');
+
+            const categoryOptions = taskForm.querySelectorAll('.category-option');
+            const priorityOptions = taskForm.querySelectorAll('.priority-selector-option');
+
+            // Открытие модального окна
+            function openModal() {
+                taskModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            }
+            // Закрытие модального окна
+            function closeModal() {
+                taskModal.classList.add('hidden');
+                document.body.style.overflow = '';
+                taskForm.reset();
+                taskIdInput.value = '';
+                assigneeValueEl.textContent = 'Выберите исполнителя';
+                assigneeValueEl.removeAttribute('data-selected-id');
+                categoryOptions.forEach(opt => opt.classList.remove('selected'));
+                taskForm.querySelector('.category-option[data-color="blue"]').classList.add('selected');
+                priorityOptions.forEach(opt => opt.classList.remove('selected'));
+                taskForm.querySelector('.priority-selector-option[data-priority="low"]').classList.add('selected');
+                 const notifySwitch = document.getElementById('task-notify');
+                if(notifySwitch) notifySwitch.checked = false;
+            }
+
+            // Кнопка "Новая задача"
+            if (createTaskBtn) {
+                createTaskBtn.addEventListener('click', function() {
+                    modalTitleEl.textContent = 'Создать новую задачу';
+                    taskIdInput.value = '';
+                    openModal();
+                });
+            }
+
+            // Закрытие модального окна
+            if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
+            if (cancelTaskBtn) cancelTaskBtn.addEventListener('click', closeModal);
+
+            taskModal.addEventListener('click', function(e) {
+                if (e.target === taskModal) {
+                    closeModal();
+                }
+            });
+            taskForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const taskId = taskIdInput.value;
+                const title = taskTitleInput.value;
+                const description = taskDescriptionInput.value;
+
+                const selectedAssigneeId = assigneeValueEl.getAttribute('data-selected-id');
+                const employeeId = selectedAssigneeId ? parseInt(selectedAssigneeId) : null;
+
+                const deadline = taskDeadlineInput.value;
+                const selectedCategoryOption = taskForm.querySelector('.category-option.selected');
+                const categoryColor = selectedCategoryOption ? selectedCategoryOption.getAttribute('data-color') : 'blue';
+                const selectedPriorityOption = taskForm.querySelector('.priority-selector-option.selected');
+                const priority = selectedPriorityOption ? selectedPriorityOption.getAttribute('data-priority') : 'low';
+                
+                const notifySwitch = document.getElementById('task-notify'); 
+                const sendNotificationFlag = notifySwitch ? notifySwitch.checked : false; 
+
+                const taskData = { // Данные задачи
+                    title,
+                    description,
+                    employee_id: employeeId,
+                    deadline: deadline || null,
+                    priority,
+                    category_color: categoryColor,
+                };
+
+                if (taskData.employee_id === null && !taskId) { // Проверка исполнителя
+                    alert("Пожалуйста, выберите исполнителя.");
+                    return;
+                }
+
+                let url, method;
+                if (taskId) { 
+                    url = `/tasks/${taskId}`;
+                    method = 'PUT';
+                } else {
+                    url = '/tasks';
+                    method = 'POST';
+                    taskData.status = 'new';
+                    taskData.send_notification = sendNotificationFlag; 
+                }
+                try {
+                    const response = await fetch(url, {
+                        method: method,
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                        },
+                        credentials: 'include',
+                        body: JSON.stringify(taskData)
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        console.error('Failed to save task:', response.status, errorData);
+                        alert(`Ошибка сохранения задачи: ${errorData.detail || response.statusText}`);
+                        return;
+                    }
+                    
+                    const savedTask = await response.json(); // Получаем данные сохраненной/обновленной задачи
+
+                    if (window.addOrUpdateTaskOnBoard) { // Обновление задачи на доске
+                        window.addOrUpdateTaskOnBoard(savedTask); // Обновляем только эту задачу
+                    }
+
+                    closeModal();
+
+                } catch (error) {
+                    console.error('Error submitting task form:', error);
+                    alert('Произошла ошибка при отправке формы.');
+                }
+            });
+
+            window.openEditModal = async function(taskCardElement) { // Открытие модального окна для редактирования
+                modalTitleEl.textContent = 'Редактировать задачу';
+                const taskId = taskCardElement.getAttribute('data-id');
+                taskIdInput.value = taskId;
+
+                try {
+                    const response = await fetch(`/tasks`, {
+                        method: 'GET',
+                        credentials: 'include'
+                    });
+                    if (!response.ok) throw new Error('Failed to fetch task details for editing');
+                    const tasks = await response.json();
+                    const taskToEdit = tasks.find(t => t.id === parseInt(taskId));
+
+                    if (!taskToEdit) {
+                        alert('Не удалось загрузить данные задачи для редактирования.');
+                        closeModal();
+                        return;
+                    }
+
+                    taskTitleInput.value = taskToEdit.title;
+                    taskDescriptionInput.value = taskToEdit.description;
+
+                    if (taskToEdit.employee_id && window.getAllUsers) {
+                        const users = window.getAllUsers();
+                        const foundUser = users.find(u => u.id === taskToEdit.employee_id);
+                        if (foundUser) {
+                            assigneeValueEl.textContent = foundUser.name;
+                            assigneeValueEl.setAttribute('data-selected-id', foundUser.id.toString());
+                        } else {
+                            assigneeValueEl.textContent = 'Выберите исполнителя';
+                            assigneeValueEl.removeAttribute('data-selected-id');
+                        }
+                    } else {
+                        assigneeValueEl.textContent = 'Выберите исполнителя';
+                        assigneeValueEl.removeAttribute('data-selected-id');
+                    }
+
+                    taskDeadlineInput.value = taskToEdit.deadline ? taskToEdit.deadline.split('T')[0] : '';
+
+                    categoryOptions.forEach(opt => {
+                        opt.classList.toggle('selected', opt.getAttribute('data-color') === taskToEdit.category_color);
+                    });
+
+                    priorityOptions.forEach(opt => {
+                        opt.classList.toggle('selected', opt.getAttribute('data-priority') === taskToEdit.priority);
+                    });
+                    
+                    const notifySwitch = document.getElementById('task-notify');
+                    if(notifySwitch) notifySwitch.checked = false;
+
+
+                } catch (error) {
+                    console.error("Error fetching task for edit:", error);
+                    alert("Не удалось загрузить данные задачи для редактирования.");
+                    closeModal();
+                    return;
+                }
+                openModal();
+            };
+        });
+    </script>
+    <script>
+        // Действия с задачами
+        document.addEventListener('DOMContentLoaded', function() {
+            const deleteModal = document.getElementById('delete-modal');
+            const cancelDeleteBtn = document.getElementById('cancel-delete');
+            const confirmDeleteBtn = document.getElementById('confirm-delete');
+            let taskCardToDelete = null;
+            // Открытие модального окна удаления
+            function openDeleteModal(card) {
+                taskCardToDelete = card;
+                deleteModal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeDeleteModal() {
+                deleteModal.classList.add('hidden');
+                document.body.style.overflow = '';
+                taskCardToDelete = null;
+            }
+
+            // Кнопка отмены удаления
+            if (cancelDeleteBtn) cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+
+            if (confirmDeleteBtn) {
+                confirmDeleteBtn.addEventListener('click', async function() {
+                    if (taskCardToDelete) {
+                        const taskId = taskCardToDelete.getAttribute('data-id');
+                        try {
+                            const response = await fetch(`/tasks/${taskId}`, {
+                                credentials: 'include',
+                                method: 'DELETE',
+                            });
+                            if (response.ok || response.status === 204) {
+                                // Удаление карточки через WebSocket
+                            } else {
+                                const errorData = await response.json().catch(() => null);
+                                console.error('Failed to delete task:', response.status, errorData);
+                                alert(`Ошибка удаления задачи: ${errorData ? errorData.detail : response.statusText}`);
+                            }
+                        } catch (error) {
+                            console.error('Error deleting task:', error);
+                            alert('Произошла ошибка при удалении задачи.');
+                        }
+                    }
+                    closeDeleteModal();
+                });
+            }
+
+            // Закрытие модального окна при клике вне его
+            deleteModal.addEventListener('click', function(e) {
+                if (e.target === deleteModal) {
+                    closeDeleteModal();
+                }
+            });
+
+            function addTaskActionEvents(taskCard) {
+                // Добавление событий для действий с задачей
+                const editBtn = taskCard.querySelector('.edit-task');
+                const deleteBtn = taskCard.querySelector('.delete-task');
+                const actionsTrigger = taskCard.querySelector('.task-card-actions-trigger');
+                const actionsDropdown = taskCard.querySelector('.task-card-actions-dropdown');
+
+                if (actionsTrigger && actionsDropdown) {
+                    actionsTrigger.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        document.querySelectorAll('.task-card-actions-dropdown').forEach(dd => {
+                            if (dd !== actionsDropdown) dd.classList.add('hidden');
+                        });
+                        actionsDropdown.classList.toggle('hidden');
+                    });
+                }
+
+                if (editBtn && window.openEditModal) {
+                    editBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if(actionsDropdown) actionsDropdown.classList.add('hidden');
+                        window.openEditModal(taskCard);
+                    });
+                }
+
+                if (deleteBtn) {
+                    deleteBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if(actionsDropdown) actionsDropdown.classList.add('hidden');
+                        openDeleteModal(taskCard);
+                    });
+                }
+            }
+
+            // Закрытие выпадающих списков при клике вне их
+            document.addEventListener('click', function(e) {
+                document.querySelectorAll('.task-card-actions-dropdown').forEach(dropdown => {
+                    if (!dropdown.closest('.task-card-actions-trigger') || !dropdown.closest('.task-card-actions-trigger').contains(e.target)) {
+                         if (!dropdown.contains(e.target)) {
+                            dropdown.classList.add('hidden');
+                        }
+                    }
+                });
+            });
+
+            window.addTaskActionEvents = addTaskActionEvents;
+        });
+    </script>
+    <script>
+        // Обработчик выпадающих списков
+        document.addEventListener('DOMContentLoaded', function() {
+            const assigneeButton = document.getElementById('assignee-button');
+            const assigneeDropdown = document.getElementById('assignee-dropdown');
+            const assigneeValueEl = document.getElementById('assignee-value');
+
+            if (assigneeButton && assigneeDropdown) {
+                assigneeButton.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    assigneeDropdown.classList.toggle('hidden');
+                });
+            }
+
+            // Сортировка
+            const sortButton = document.getElementById('sort-button');
+            const sortDropdown = document.getElementById('sort-dropdown');
+            const sortValueEl = document.getElementById('sort-value');
+
+            if (sortButton && sortDropdown && sortValueEl) {
+                sortButton.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    sortDropdown.classList.toggle('hidden');
+                });
+
+                sortDropdown.querySelectorAll('.custom-select-option').forEach(option => {
+                    option.addEventListener('click', function() {
+                        sortValueEl.textContent = this.textContent;
+                        sortButton.setAttribute('data-sort-key', this.getAttribute('data-value'));
+                        sortDropdown.classList.add('hidden');
+                    });
+                });
+            }
+
+            // Выбор категории
+            const modalCategoryOptions = document.querySelectorAll('#task-modal .category-option');
+            modalCategoryOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    modalCategoryOptions.forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                });
+            });
+
+            // Выбор приоритета
+            const modalPriorityOptions = document.querySelectorAll('#task-modal .priority-selector-option');
+            modalPriorityOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    modalPriorityOptions.forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                });
+            });
+
+            // Закрытие выпадающих списков при клике вне
+            document.addEventListener('click', function(e) {
+                const assigneeDropdownEl = document.getElementById('assignee-dropdown');
+                const assigneeButtonEl = document.getElementById('assignee-button');
+                if (assigneeDropdownEl && assigneeButtonEl && !assigneeButtonEl.contains(e.target) && !assigneeDropdownEl.contains(e.target)) {
+                    assigneeDropdownEl.classList.add('hidden');
+                }
+                if (sortDropdown && sortButton && !sortButton.contains(e.target) && !sortDropdown.contains(e.target)) {
+                    sortDropdown.classList.add('hidden');
+                }
+            });
+        });
+    </script>
+    <script>
+        // Обработчик фильтров
+        document.addEventListener('DOMContentLoaded', function() {
+            const fabButton = document.querySelector('.fab-button');
+            const fabMenu = document.querySelector('.fab-menu');
+            const applyFiltersBtn = document.getElementById('apply-filters');
+            const filterCategoryOptions = document.querySelectorAll('.fab-menu .filter-category');
+            const filterPriorityCheckboxes = document.querySelectorAll('.fab-menu .filter-priority');
+            const sortButtonForFilter = document.getElementById('sort-button');
+            const searchInput = document.querySelector('.search-input');
+            // Кнопка FAB и меню
+            if (fabButton && fabMenu) {
+                fabButton.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    fabMenu.classList.toggle('hidden');
+                });
+
+                document.addEventListener('click', function(e) {
+                    if (fabMenu && fabButton && !fabButton.contains(e.target) && !fabMenu.contains(e.target)) {
+                        fabMenu.classList.add('hidden');
+                    }
+                });
+            }
+
+            // Выбор категории фильтра
+            filterCategoryOptions.forEach(category => {
+                category.addEventListener('click', function() {
+                    this.classList.toggle('selected-filter');
+                });
+            });
+
+            // Применение фильтров
+            if (applyFiltersBtn) {
+                applyFiltersBtn.addEventListener('click', applyAllFiltersAndSort);
+            }
+
+            function applyAllFiltersAndSort() {
+                 const selectedCategories = [];
+                    filterCategoryOptions.forEach(cat => {
+                        if (cat.classList.contains('selected-filter')) {
+                            selectedCategories.push(cat.getAttribute('data-color'));
+                        }
+                    });
+
+                    const selectedPriorities = [];
+                    filterPriorityCheckboxes.forEach(prio => {
+                        if (prio.checked) {
+                            selectedPriorities.push(prio.getAttribute('data-priority'));
+                        }
+                    });
+
+                    const sortKey = sortButtonForFilter ? sortButtonForFilter.getAttribute('data-sort-key') || 'default' : 'default';
+                    const searchTerm = searchInput ? searchInput.value.trim() : '';
+
+                    // Фильтрация и сортировка задач
+                    filterAndSortTasks(selectedCategories, selectedPriorities, sortKey, searchTerm);
+                    if (fabMenu) fabMenu.classList.add('hidden');
+            }
+
+            function filterAndSortTasks(categories, priorities, sortKey, searchTerm) {
+                const lowerCaseSearchTerm = searchTerm.toLowerCase();
+
+                document.querySelectorAll('.task-column').forEach(column => {
+                    const taskList = column.querySelector('.task-list');
+                    if (!taskList) return;
+                    // Карточки в списке
+                    const cardsInList = Array.from(taskList.querySelectorAll('.task-card'));
+
+                    cardsInList.forEach(card => {
+                        let showCard = true;
+                        const cardData = getCardData(card);
+                        // Фильтрация по категориям
+                        if (categories.length > 0) {
+                            if (!cardData.category || !categories.includes(cardData.category)) {
+                                showCard = false;
+                            }
+                        }
+                        // Фильтрация по приоритетам
+                        if (showCard && priorities.length > 0) {
+                            if (!cardData.priority || !priorities.includes(cardData.priority)) {
+                                showCard = false;
+                            }
+                        }
+
+                        if (showCard && searchTerm) {
+                            const title = cardData.title.toLowerCase();
+                            if (!title.includes(lowerCaseSearchTerm)) {
+                                showCard = false;
+                            }
+                        }
+                        card.style.display = showCard ? '' : 'none';
+                    });
+                    // Видимые карточки
+                    let visibleCards = Array.from(taskList.querySelectorAll('.task-card'))
+                                            .filter(card => card.style.display !== 'none');
+
+                    visibleCards.sort((a, b) => {
+                        const dataA = getCardData(a);
+                        const dataB = getCardData(b);
+                        let valA, valB;
+
+                        switch (sortKey) {
+                            case 'deadline-asc':
+                            case 'deadline-desc':
+                                valA = dataA.deadline_sortable !== undefined ? dataA.deadline_sortable : (sortKey === 'deadline-asc' ? Infinity : -Infinity);
+                                valB = dataB.deadline_sortable !== undefined ? dataB.deadline_sortable : (sortKey === 'deadline-asc' ? Infinity : -Infinity);
+                                return sortKey === 'deadline-asc' ? valA - valB : valB - valA;
+                            case 'priority-asc':
+                            case 'priority-desc':
+                                const priorityOrder = { low: 1, medium: 2, high: 3 };
+                                valA = priorityOrder[dataA.priority] || 0;
+                                valB = priorityOrder[dataB.priority] || 0;
+                                return sortKey === 'priority-asc' ? valA - valB : valB - valA;
+                            default: 
+                                return parseInt(dataA.id) - parseInt(dataB.id);
+                        }
+                    });
+
+                    visibleCards.forEach(card => taskList.appendChild(card)); 
+                });
+                if (window.updateTaskCounts) window.updateTaskCounts(); 
+            }
+            window.applyAllFiltersAndSort = applyAllFiltersAndSort; 
+            // Поиск
+            if (searchInput) {
+                searchInput.addEventListener('input', applyAllFiltersAndSort); 
+            }
+
+            // Получение данных карточки
+            function getCardData(card) {
+                const colorTagElement = card.querySelector('.task-card-color-tag');
+                const colorTagClass = colorTagElement ? colorTagElement.className : '';
+                const categoryMatch = colorTagClass.match(/color-tag-(\w+)/);
+
+                const priorityTag = card.querySelector('.priority-tag');
+                let priority = 'low'; 
+                if (priorityTag) {
+                    if (priorityTag.classList.contains('priority-tag-high')) priority = 'high';
+                    else if (priorityTag.classList.contains('priority-tag-medium')) priority = 'medium';
+                }
+                const originalDeadline = card.getAttribute('data-original-deadline');
+                let deadline_sortable = null;
+                if (originalDeadline) {
+                    const date = new Date(originalDeadline);
+                    if (!isNaN(date.getTime())) {
+                        deadline_sortable = date.getTime();
+                    }
+                }
+
+                const title = card.querySelector('.task-card-title')?.textContent || '';
+                const description = card.querySelector('.task-card-description')?.textContent || '';
+
+                return {
+                    id: card.getAttribute('data-id'),
+                    category: categoryMatch ? categoryMatch[1] : null,
+                    priority: priority,
+                    deadline_sortable: deadline_sortable,
+                    title: title,
+                    description: description
+                };
+            }
+
+        });
+
+    </script>
+    <script> // Глобальные скрипты (профиль, выход)
+        document.addEventListener('DOMContentLoaded', function() {
+            const profileMenuContainer = document.getElementById('profile-menu-container');
+            if (profileMenuContainer) {
+                const profileButton = profileMenuContainer.querySelector('#profile-button');
+                const profileDropdown = profileMenuContainer.querySelector('#profile-dropdown');
+
+                if (profileButton && profileDropdown) {
+                    profileButton.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        profileDropdown.classList.toggle('hidden');
+                    });
+
+                    document.addEventListener('click', function(e) {
+                        if (profileMenuContainer && !profileMenuContainer.contains(e.target)) {
+                             profileDropdown.classList.add('hidden');
+                        }
+                    });
+                }
+            }
+
+            // Кнопка выхода
+            const logoutButton = document.getElementById('logout-button');
+            if (logoutButton) {
+                logoutButton.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    try {
+                        const response = await fetch('/logout', {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                            },
+                            credentials: 'include'
+                        });
+                        if (response.ok) {
+                            window.location.href = 'login.html';
+                        } else {
+                            console.error('Logout failed:', await response.text());
+                            alert('Не удалось выйти из системы.');
+                        }
+                    } catch (error) {
+                        console.error('Error during logout:', error);
+                        alert('Ошибка при выходе из системы.');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

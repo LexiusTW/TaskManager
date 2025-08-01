@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  backend:
+    build: .
+    volumes:
+      - .:/app
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  nginx:
+    build: ./nginx
+    ports:
+      - "50000:80" # Весь трафик будет идти через Nginx на порту 5500
+    volumes:
+      - ./templates:/usr/share/nginx/html
+    depends_on:
+      - backend

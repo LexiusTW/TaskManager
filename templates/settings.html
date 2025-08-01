@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Настройки - Система управления задачами</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.min.css" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+    (function() {
+        // Применение темы из localStorage
+        try {
+            const theme = localStorage.getItem('theme') || 'auto';
+            if (theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark-theme');
+            } else {
+                document.documentElement.classList.remove('dark-theme');
+            }
+        } catch (e) {}
+    })();
+</script>
+    <div id="notification-toast" class="notification-toast hidden">
+        <div class="notification-toast-icon-container"></div>
+        <div class="notification-toast-content">
+            <p id="notification-toast-message">Сообщение уведомления</p>
+        </div>
+        <button id="notification-toast-close" class="notification-toast-close-btn">
+            <i class="ri-close-line"></i>
+        </button>
+    </div>
+</head>
+<body class="settings-page">
+<header class="page-header">
+    <div class="logo-container">
+        <h1 class="logo-text"></h1>
+    </div>
+    <div class="header-actions">
+        <div class="profile-menu-container" id="profile-menu-container">
+            <div class="profile-button-trigger" id="profile-button">
+                <i class="ri-user-3-line"></i>
+            </div>
+            <div class="profile-dropdown-menu hidden" id="profile-dropdown">
+                <a href="tasks.html" class="dropdown-link">Задачи</a>
+                <a href="profile.html" class="dropdown-link">Профиль</a>
+                <a href="settings.html" class="dropdown-link active">Настройки</a>
+                <a href="#" id="logout-button" class="dropdown-link">Выйти</a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="settings-main-container">
+    <div class="settings-layout-flex">
+        <!-- Боковая навигация настроек -->
+        <aside class="settings-sidebar">
+            <h2 class="settings-sidebar-title">Настройки</h2>
+            <nav class="settings-nav">
+                <a href="#profile" class="settings-nav-item" data-tab="profile">
+                    <div class="settings-nav-icon">
+                        <i class="ri-user-3-line"></i>
+                    </div>
+                    <span>Профиль пользователя</span>
+                </a>
+                <a href="#interface" class="settings-nav-item" data-tab="interface">
+                    <div class="settings-nav-icon">
+                        <i class="ri-palette-line"></i>
+                    </div>
+                    <span>Интерфейс</span>
+                </a>
+                <a href="#security" class="settings-nav-item" data-tab="security">
+                    <div class="settings-nav-icon">
+                        <i class="ri-shield-keyhole-line"></i>
+                    </div>
+                    <span>Безопасность</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Основной контент настроек -->
+        <div class="settings-content">
+            <!-- Профиль пользователя -->
+            <div id="profile-tab" class="settings-tab">
+                <h2 class="settings-tab-title">Профиль пользователя</h2>
+                <form id="profile-form">
+                    <div class="form-field">
+                        <label for="profile-name" class="form-label">Имя</label>
+                        <input type="text" id="profile-name" name="name" class="form-input" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="profile-login" class="form-label">Логин</label>
+                        <input type="text" id="profile-login" name="login" class="form-input" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="profile-email" class="form-label">Электронная почта</label>
+                        <input type="email" id="profile-email" name="email" class="form-input">
+                    </div>
+                    <div class="form-field">
+                        <label for="profile-phone" class="form-label">Телефон</label>
+                        <input type="tel" id="profile-phone" name="phone" class="form-input">
+                    </div>
+                    <div class="form-field">
+                        <label for="profile-department" class="form-label">Отдел</label>
+                        <input type="text" id="profile-department" name="department" class="form-input">
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="button button-primary">Сохранить изменения</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Интерфейс -->
+            <div id="interface-tab" class="settings-tab hidden">
+                <h2 class="settings-tab-title">Настройки интерфейса</h2>
+                <form id="interface-form">
+                    <div class="settings-section">
+                        <h3 class="settings-section-title">Тема оформления</h3>
+                        <div class="theme-options-container">
+                            <label class="theme-option-card">
+                                <input type="radio" name="theme" value="light" class="hidden">
+                                <div class="preview preview-light">
+                                    <div class="bar"></div>
+                                    <div class="check-icon-container">
+                                        <div class="check-icon-bg">
+                                            <i class="ri-check-line"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="form-label">Светлая</span>
+                            </label>
+                            <label class="theme-option-card">
+                                <input type="radio" name="theme" value="dark" class="hidden">
+                                <div class="preview preview-dark">
+                                    <div class="bar"></div>
+                                    <div class="check-icon-container">
+                                        <div class="check-icon-bg">
+                                            <i class="ri-check-line"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="form-label">Темная</span>
+                            </label>
+                            <label class="theme-option-card">
+                                <input type="radio" name="theme" value="auto" class="hidden" checked>
+                                <div class="preview preview-auto">
+                                    <div class="bar"></div>
+                                    <div class="check-icon-container">
+                                        <div class="check-icon-bg">
+                                            <i class="ri-check-line"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="form-label">Авто</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="button button-primary">Сохранить изменения</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Безопасность -->
+            <div id="security-tab" class="settings-tab hidden">
+                <h2 class="settings-tab-title">Настройки безопасности</h2>
+                <form id="security-form">
+                    <div class="settings-section">
+                        <h3 class="settings-section-title">Смена пароля</h3>
+                        <div class="form-field">
+                            <label for="current-password" class="form-label">Текущий пароль</label>
+                            <input type="password" id="current-password" name="current_password" class="form-input" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="new-password" class="form-label">Новый пароль</label>
+                            <input type="password" id="new-password" name="new_password" class="form-input" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="confirm-new-password" class="form-label">Подтвердите новый пароль</label>
+                            <input type="password" id="confirm-new-password" name="confirm_new_password" class="form-input" required>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="button button-primary">Сохранить изменения</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    // Обработчик выпадающего меню профиля
+    document.addEventListener('DOMContentLoaded', function() {
+        const profileButton = document.getElementById('profile-button');
+        const profileDropdown = document.getElementById('profile-dropdown');
+
+        if (profileButton && profileDropdown) {
+            profileButton.addEventListener('click', function(e) {
+                e.stopPropagation(); // Предотвращаем закрытие при клике на кнопку
+                profileDropdown.classList.toggle('hidden');
+            });
+            // Закрытие меню при клике вне его
+            document.addEventListener('click', function(e) {
+                if (profileButton && profileDropdown && !profileButton.contains(e.target) && !profileDropdown.contains(e.target)) {
+                    profileDropdown.classList.add('hidden');
+                }
+            });
+
+            if(profileDropdown) {
+                profileDropdown.addEventListener('click', function(e) {
+                    e.stopPropagation(); // Предотвращаем закрытие при клике внутри меню
+                });
+            }
+        }
+
+        // Обработчик кнопки выхода
+        const logoutButton = document.getElementById('logout-button');
+        if (logoutButton) {
+            logoutButton.addEventListener('click', async (e) => {
+                e.preventDefault();
+                try {
+                    const response = await fetch('/logout', {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                        },
+                        credentials: 'include'
+                    });
+                    if (response.ok) {
+                        window.location.href = 'login.html';
+                    } else {
+                        console.error('Logout failed:', await response.text());
+                        showNotification('Не удалось выйти из системы.', 'danger');
+                    }
+                } catch (error) {
+                    console.error('Error during logout:', error);
+                    showNotification('Ошибка при выходе из системы.', 'danger');
+                }
+            });
+        }
+    });
+
+    // Логика переключения вкладок настроек
+    document.addEventListener('DOMContentLoaded', function() {
+        const navItems = document.querySelectorAll('.settings-nav-item');
+        const tabs = document.querySelectorAll('.settings-tab');
+
+        function activateTab(tabId) {
+            // Скрыть все вкладки и деактивировать все элементы навигации
+            tabs.forEach(tab => {
+                tab.classList.add('hidden');
+            });
+            navItems.forEach(item => {
+                item.classList.remove('active');
+                const iconDiv = item.querySelector('.settings-nav-icon');
+                if (iconDiv) {
+                    iconDiv.classList.remove('text-primary');
+                    iconDiv.classList.add('text-gray-500');
+                }
+            });
+
+            // Активировать выбранную вкладку и элемент навигации
+            const activeTabElement = document.getElementById(tabId + '-tab');
+            const activeNavItem = document.querySelector(`.settings-nav-item[data-tab="${tabId}"]`);
+
+            if (activeTabElement) activeTabElement.classList.remove('hidden');
+            if (activeNavItem) {
+                activeNavItem.classList.add('active');
+                const iconDiv = activeNavItem.querySelector('.settings-nav-icon');
+                if (iconDiv) {
+                    iconDiv.classList.remove('text-gray-500');
+                    iconDiv.classList.add('text-primary');
+                }
+            }
+            // Обновление URL без перезагрузки страницы
+            if (history.pushState) {
+                history.pushState(null, null, '#' + tabId);
+            } else {
+                window.location.hash = tabId;
+            }
+        }
+
+        // Добавление слушателей клика для элементов навигации
+        navItems.forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                const tabId = this.getAttribute('data-tab');
+                activateTab(tabId);
+            });
+        });
+
+        // Активация вкладки при загрузке страницы (по хэшу URL или по умолчанию)
+        if (window.location.hash) {
+            const tabId = window.location.hash.substring(1);
+            const tabElement = document.querySelector(`.settings-nav-item[data-tab="${tabId}"]`);
+            if (tabElement) {
+                activateTab(tabId);
+            } else {
+                 activateTab('profile'); // По умолчанию, если хэш не найден
+            }
+        } else {
+            activateTab('profile'); // Активация вкладки "Профиль" по умолчанию
+        }
+    });
+
+    // Логика переключения темы
+    document.addEventListener('DOMContentLoaded', function() {
+        const themeRadios = document.querySelectorAll('input[name="theme"]');
+        const htmlEl = document.documentElement;
+
+        function applyTheme(theme) {
+            localStorage.setItem('theme', theme); // Сохранение выбранной темы
+            if (theme === 'auto') {
+                if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    htmlEl.classList.add('dark-theme');
+                } else {
+                    htmlEl.classList.remove('dark-theme');
+                }
+            } else if (theme === 'dark') {
+                htmlEl.classList.add('dark-theme');
+            } else {
+                htmlEl.classList.remove('dark-theme');
+            }
+        }
+
+        // Установка начального состояния радиокнопок из localStorage
+        const savedTheme = localStorage.getItem('theme') || 'auto';
+        const radioToCheck = document.querySelector(`input[name="theme"][value="${savedTheme}"]`);
+        if (radioToCheck) {
+            radioToCheck.checked = true;
+        }
+
+        // Добавление слушателей на радиокнопки
+        themeRadios.forEach(radio => {
+            radio.addEventListener('change', () => {
+                applyTheme(radio.value);
+            });
+        });
+
+        // Слушатель изменений системной темы, если выбрано "Авто"
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+            const currentSetting = localStorage.getItem('theme');
+            if (currentSetting === 'auto' || !currentSetting) {
+                if (e.matches) {
+                    htmlEl.classList.add('dark-theme');
+                } else {
+                    htmlEl.classList.remove('dark-theme');
+                }
+            }
+        });
+    });
+
+    // Глобальная функция уведомлений
+    function showNotification(message, type = 'info') {
+        const notificationToast = document.getElementById('notification-toast');
+        const notificationMessageEl = document.getElementById('notification-toast-message');
+        const notificationCloseBtn = document.getElementById('notification-toast-close');
+
+        if (!notificationToast || !notificationMessageEl) {
+            alert(message); // Запасной вариант
+            return;
+        }
+
+        notificationMessageEl.textContent = message;
+
+        // Очистка таймера, если есть
+        if (window.notificationToastTimeout) {
+            clearTimeout(window.notificationToastTimeout);
+        }
+
+        notificationToast.classList.remove('hidden');
+        void notificationToast.offsetWidth; // Принудительный reflow для анимации
+        notificationToast.classList.add('show');
+
+        // Установка нового таймера для скрытия
+        window.notificationToastTimeout = setTimeout(() => {
+            notificationToast.classList.remove('show');
+            setTimeout(() => notificationToast.classList.add('hidden'), 300);
+        }, 7000);
+
+        // Обработчик для кнопки закрытия
+        if (notificationCloseBtn) {
+            notificationCloseBtn.onclick = () => {
+                notificationToast.classList.remove('show');
+                if (window.notificationToastTimeout) clearTimeout(window.notificationToastTimeout);
+                setTimeout(() => notificationToast.classList.add('hidden'), 300);
+            };
+        }
+    }
+
+    // Логика вкладки "Профиль"
+    document.addEventListener('DOMContentLoaded', function() {
+        const profileForm = document.getElementById('profile-form');
+        const profileNameInput = document.getElementById('profile-name');
+        const profileLoginInput = document.getElementById('profile-login');
+        const profileEmailInput = document.getElementById('profile-email');
+        const profilePhoneInput = document.getElementById('profile-phone');
+        const profileDepartmentInput = document.getElementById('profile-department');
+
+        // Загрузка данных профиля
+        async function loadProfileData() {
+            try {
+                const response = await fetch('/profile', { credentials: 'include' });
+                if (!response.ok) {
+                    if (response.status === 401) window.location.href = 'login.html';
+                    throw new Error(`Failed to fetch profile data: ${response.statusText}`);
+                }
+                const userData = await response.json();
+                profileNameInput.value = userData.name || '';
+                profileLoginInput.value = userData.login || '';
+                profileEmailInput.value = userData.email || '';
+                profilePhoneInput.value = userData.phone || '';
+                profileDepartmentInput.value = userData.department || '';
+            } catch (error) {
+                console.error("Error loading profile data for settings:", error);
+                showNotification(`Ошибка загрузки данных профиля: ${error.message}`, 'danger');
+            }
+        }
+
+        // Сохранение данных профиля
+        async function saveProfileData(event) {
+            event.preventDefault();
+            const updatedData = {
+                name: profileNameInput.value,
+                login: profileLoginInput.value,
+                email: profileEmailInput.value || null,
+                phone: profilePhoneInput.value || null,
+                department: profileDepartmentInput.value || null,
+            };
+
+            try {
+                const response = await fetch('/profile', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(updatedData),
+                });
+
+                if (response.ok) {
+                    const updatedUser = await response.json();
+                    showNotification('Профиль успешно обновлен!', 'success');
+                } else {
+                    const errorData = await response.json();
+                    showNotification(`Ошибка обновления профиля: ${errorData.detail || response.statusText}`, 'danger');
+                }
+            } catch (error) {
+                console.error('Error saving profile data:', error);
+                showNotification('Произошла ошибка сети при сохранении профиля.', 'danger');
+            }
+        }
+
+        if (profileForm) {
+            profileForm.addEventListener('submit', saveProfileData);
+        }
+
+        const profileNavItem = document.querySelector('.settings-nav-item[data-tab="profile"]');
+        if (profileNavItem) {
+            // Загрузка данных при активации вкладки профиля
+            profileNavItem.addEventListener('click', loadProfileData);
+            // Если вкладка профиля активна при начальной загрузке, загрузить данные
+            if (window.location.hash === '#profile') {
+                loadProfileData();
+            }
+        }
+    });
+
+    // Логика вкладки "Безопасность" (смена пароля)
+    document.addEventListener('DOMContentLoaded', function() {
+        const securityForm = document.getElementById('security-form');
+        const currentPasswordInput = document.getElementById('current-password');
+        const newPasswordInput = document.getElementById('new-password');
+        const confirmNewPasswordInput = document.getElementById('confirm-new-password');
+
+        // Функция смены пароля
+        async function changePassword(event) {
+            event.preventDefault();
+
+            const currentPassword = currentPasswordInput.value;
+            const newPassword = newPasswordInput.value;
+            const confirmNewPassword = confirmNewPasswordInput.value;
+
+            if (newPassword !== confirmNewPassword) {
+                showNotification('Новый пароль и подтверждение не совпадают.', 'danger');
+                return;
+            }
+
+            if (newPassword.length < 4) { // Простая валидация
+                showNotification('Новый пароль должен быть не менее 4 символов.', 'danger');
+                return;
+            }
+
+            try {
+                const response = await fetch('/change-password', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        current_password: currentPassword,
+                        new_password: newPassword,
+                        confirm_new_password: confirmNewPassword
+                    }),
+                });
+
+                if (response.ok) {
+                    showNotification('Пароль успешно изменен!', 'success');
+                    securityForm.reset();
+                } else {
+                    const errorData = await response.json();
+                    showNotification(`Ошибка смены пароля: ${errorData.detail || response.statusText}`, 'danger');
+                }
+            } catch (error) {
+                console.error('Error changing password:', error);
+                showNotification('Произошла ошибка сети при сохранении пароля.', 'danger');
+            }
+        }
+
+        if (securityForm) {
+            securityForm.addEventListener('submit', changePassword);
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход - TaskManager</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="auth_style.css">
+    <script>
+        (function() {
+            try {
+                const theme = localStorage.getItem('theme') || 'auto';
+                if (theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark-theme');
+                } else {
+                    document.documentElement.classList.remove('dark-theme');
+                }
+            } catch (e) {}
+        })();
+    </script>
+</head>
+<body class="auth-page">
+    <div class="form-container">
+        <h1>Вход в систему</h1>
+        
+        <div id="message-placeholder" class="mb-4"></div>
+
+        <form id="login-form">
+            <div class="mb-4">
+                <label for="login" class="block text-sm font-medium text-gray-700 mb-1">Логин</label>
+                <input type="text" id="login" name="login" class="form-input" required>
+            </div>
+            <div class="mb-6">
+                <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Пароль</label>
+                <input type="password" id="password" name="password" class="form-input" required>
+            </div>
+            <button type="submit" class="auth-button-primary">Войти</button>
+        </form>
+        <p>
+            Нет аккаунта? <a href="register.html">Зарегистрироваться</a>
+        </p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const loginForm = document.getElementById('login-form');
+            const messagePlaceholder = document.getElementById('message-placeholder');
+
+            function displayMessage(message, type = 'danger') {
+                if (!messagePlaceholder) return;
+                const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+                messagePlaceholder.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+            }
+
+            if (loginForm) {
+                loginForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    messagePlaceholder.innerHTML = '';
+
+                    const login = loginForm.login.value;
+                    const password = loginForm.password.value;
+
+                    try {
+                        const response = await fetch('/login', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                            },
+                            credentials: 'include',
+                            body: JSON.stringify({ login, password }),
+                        });
+
+                        const data = await response.json();
+
+                        if (response.ok) {
+                            displayMessage(data.message || 'Вход выполнен успешно!', 'success');
+                            setTimeout(() => {
+                                window.location.href = 'tasks.html';
+                            }, 1000);
+                        } else {
+                            displayMessage(data.detail || 'Ошибка входа.');
+                        }
+                    } catch (error) {
+                        console.error('Login error:', error);
+                        displayMessage('Произошла ошибка сети. Попробуйте снова.');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

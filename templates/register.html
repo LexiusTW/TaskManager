@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация - TaskManager</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="auth_style.css">
+    <script>
+        // Применение темы из localStorage
+        (function() {
+            try {
+                const theme = localStorage.getItem('theme') || 'auto';
+                if (theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark-theme');
+                } else {
+                    document.documentElement.classList.remove('dark-theme');
+                }
+            } catch (e) {}
+        })();
+    </script>
+</head>
+<body class="auth-page">
+    <div class="form-container">
+        <h1>Регистрация</h1>
+        
+        <div id="message-placeholder" class="mb-4"></div>
+
+        <form id="register-form">
+            <div class="mb-4">
+                <label for="name">Имя</label>
+                <input type="text" id="name" name="name" class="form-input" required>
+            </div>
+            <div class="mb-4">
+                <label for="login">Логин</label>
+                <input type="text" id="login" name="login" class="form-input" required>
+            </div>
+            <div class="mb-4">
+                <label for="email">Электронная почта</label>
+                <input type="email" id="email" name="email" class="form-input">
+            </div>
+            <div class="mb-4">
+                <label for="phone">Телефон</label>
+                <input type="tel" id="phone" name="phone" class="form-input">
+            </div>
+            <div class="mb-4">
+                <label for="department">Отдел</label>
+                <input type="text" id="department" name="department" class="form-input">
+            </div>
+            <div class="mb-4">
+                <label for="password">Пароль</label>
+                <input type="password" id="password" name="password" class="form-input" required>
+            </div>
+            <div class="mb-4">
+                <label for="confirm-password">Повторите пароль</label>
+                <input type="password" id="confirm-password" name="confirm-password" class="form-input" required>
+            </div>
+            <button type="submit" class="auth-button-primary">Зарегистрироваться</button>
+        </form>
+        <p>
+            Уже есть аккаунт? <a href="login.html">Войти</a>
+        </p>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const registerForm = document.getElementById('register-form');
+            const messagePlaceholder = document.getElementById('message-placeholder');
+            // Функция для отображения сообщений
+
+            function displayMessage(message, type = 'danger') {
+                if (!messagePlaceholder) return;
+                const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+                messagePlaceholder.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+            }
+
+            if (registerForm) {
+                registerForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    messagePlaceholder.innerHTML = '';
+                    // Сбор данных формы
+
+                    const name = registerForm.name.value;
+                    const login = registerForm.login.value;
+                    const password = registerForm.password.value;
+                    const confirmPassword = registerForm['confirm-password'].value;
+                    const email = registerForm.email.value;
+                    const phone = registerForm.phone.value;
+                    const department = registerForm.department.value;
+                    // Валидация пароля
+
+                    if (password !== confirmPassword) {
+                        displayMessage('Пароли не совпадают.');
+                        return;
+                    }
+                    // Проверка длины пароля
+                    if (password.length < 4) { 
+                        displayMessage('Пароль должен быть не менее 4 символов.');
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch('/register', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                            },
+                            credentials: 'include',
+                            body: JSON.stringify({ 
+                                // Отправка данных на сервер
+                                name, 
+                                login, 
+                                password,
+                                email: email || null,
+                                phone: phone || null,
+                                department: department || null
+                            }),
+                        });
+
+                        const data = await response.json();
+                        // Обработка ответа сервера
+
+                        if (response.ok) {
+                            displayMessage(data.message || 'Регистрация прошла успешно!', 'success');
+                            setTimeout(() => {
+                                // Перенаправление после успешной регистрации
+                                window.location.href = 'tasks.html';
+                            }, 1500);
+                        } else {
+                            displayMessage(data.detail || 'Ошибка регистрации.');
+                        }
+                    } catch (error) {
+                        console.error('Registration error:', error);
+                        displayMessage('Произошла ошибка сети. Попробуйте снова.');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
